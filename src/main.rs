@@ -40,13 +40,21 @@ impl Solver {
         let n = self.input.n;
         let mut w = -1;
         let mut b = -1;
-        let mut hp = usize::MAX;
+
+        // 素手
+        let mut damage = 1;
         for j in 0..n {
-            if treasure[j] > 0 && hp > treasure[j] {
-                b = j as isize;
-                hp = treasure[j];
+            if treasure[j] == 0 { continue; }
+            for i in 0..n {
+                if treasure[i] == 0 { continue; }
+                if damage <= a[i][j] {
+                    damage = a[i][j];
+                    b = i as isize;
+                }
             }
         }
+        
+        // 開放済みの武器
         let mut damage = 1;
         for i in 0..n {
             if weapon[i] == 0 { continue; }
@@ -103,8 +111,19 @@ impl Solver {
     }
 
     fn result(&self) {
-        let score = self.input.h.iter().sum::<usize>() - self.turn + 1;
-        eprintln!("{{ \"n\": {}, \"score\": {} }}", self.input.n, score);
+        let sum_h = self.input.h.iter().sum::<usize>();
+        let mut max_damages = 0;
+        let mut turn = 0;
+        for (i, ai) in self.input.a.iter().enumerate() {
+            max_damages += ai.iter().max().unwrap()*self.input.c[i];
+            turn += self.input.c[i];
+        }
+        let mut ideal = sum_h - turn + 1;
+        if sum_h > max_damages {
+            ideal -= sum_h - max_damages;
+        }
+        let score = sum_h - self.turn + 1;
+        eprintln!("{{ \"n\": {}, \"h\": {}, \"ideal\": {}, \"score\": {} }}", self.input.n, sum_h, ideal, score);
     }
 
     fn ans(&self) {

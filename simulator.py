@@ -25,8 +25,10 @@ def main(i, params=None, tuning=False):
     r = run(i, params, tuning)
     t = round(time.time()-start, 4)
     n = r['n']
+    h = r['h']
+    ideal = r['ideal']
     score = r['score']
-    data = [i, n, score, t]
+    data = [i, n, h, ideal, score, t]
     print('\r', 'end', i, end='')
     # print(i, 'end')
     return data
@@ -51,7 +53,7 @@ def run_simulate(trial=150, params=None, tuning=False):
         result = [d.get() for d in data]
     print()
     # '''
-    df = pd.DataFrame(result, columns=['i', 'n', 'score', 'time'])
+    df = pd.DataFrame(result, columns=['i', 'n', 'h', 'ideal', 'score', 'time'])
     score = np.mean(df['score'])
     sum_score = score * 150
     if not tuning:
