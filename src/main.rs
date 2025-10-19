@@ -40,10 +40,11 @@ impl Solver {
         let n = self.input.n;
         let mut w = -1;
         let mut b = -1;
+        let mut hp = usize::MAX;
         for j in 0..n {
-            if treasure[j] > 0 {
+            if treasure[j] > 0 && hp > treasure[j] {
                 b = j as isize;
-                break;
+                hp = treasure[j];
             }
         }
         let mut damage = 1;
@@ -51,8 +52,8 @@ impl Solver {
             if weapon[i] == 0 { continue; }
             for j in 0..n {
                 if treasure[j] == 0 { continue; }
-                if damage < a[j][i] {
-                    damage = a[j][i];
+                if damage < a[i][j] {
+                    damage = a[i][j];
                     w = i as isize;
                     b = j as isize;
                 }
