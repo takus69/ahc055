@@ -43,13 +43,19 @@ impl Solver {
 
         // 素手
         let mut damage = 1;
+        let mut eval = 0.0;
         for j in 0..n {
             if treasure[j] == 0 { continue; }
             for i in 0..n {
                 if treasure[i] == 0 { continue; }
+                let tmp = (a[i][j]*self.input.c[i]) as f64 / treasure[i] as f64;
+                if eval < tmp {
+                    eval = tmp;
+                    b = i as isize;
+                }
                 if damage <= a[i][j] {
                     damage = a[i][j];
-                    b = i as isize;
+                    // b = i as isize;
                 }
             }
         }
