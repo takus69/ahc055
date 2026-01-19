@@ -1,4 +1,8 @@
 use proconio::input;
+use std::collections::{HashMap, VecDeque, BinaryHeap};
+use std::cmp::Reverse;
+use sha2::{Digest, Sha256};
+use itertools::Itertools;
 
 #[derive(Clone)]
 struct Input {
@@ -114,6 +118,90 @@ impl Solver {
         }
         self.turn = turn;
         self.ans = ans;
+
+        self.beamsearch();
+    }
+
+    fn beamsearch(&self) {
+        let n = self.input.n;
+        let beam_width = 10;
+        let mut beams: BinaryHeap<(Reverse<usize>, String)> = BinaryHeap::new();
+        let mut map: HashMap<String, (Vec<usize>, VecDeque<usize>, Vec<usize>, Vec<usize>)> = HashMap::new();  // 宝箱を殴る順番、保持している武器、武器の残回数、宝箱の耐久力
+        beams.push((Reverse(0), "0".to_string()));
+        map.insert("0".to_string(), (Vec::new(), VecDeque::new(), self.input.c.clone(), self.input.h.clone()));
+
+        // 宝箱のダメージ確認用
+        let mut damages: Vec<BinaryHeap<(usize, usize)>> = vec![BinaryHeap::new(); n];
+        for i in 0..n {
+            for j in 0..n {
+                damages[i].push((self.input.a[i][j]*self.input.c[i], j));
+            }
+        }
+
+        while !beams.is_empty() {
+            let mut next_beams: BinaryHeap<(Reverse<usize>, String)> = BinaryHeap::new();
+            let mut next_map: HashMap<String, (Vec<usize>, VecDeque<usize>, Vec<usize>, Vec<usize>)> = HashMap::new();  // 宝箱を殴る順番、保持している武器、武器の残回数、宝箱の耐久力
+            while let Some((_, key)) = beams.pop() {
+                let (order, has_weapons, weapons, treasure) = map.remove(&key).unwrap();
+
+                // 次の宝箱を選択
+                let mut opt_eval= 0;
+                let mut target_i = -1;
+                for i in 0..n {
+                    if treasure[i] == 0 { continue; }
+                    let mut order2 = order.clone();
+                    let mut has_weapons2 = has_weapons.clone();
+                    let mut weapons2 = weapons.clone();
+                    let mut treasure2 = treasure.clone();
+
+                    // 破壊までに何ターンかかるか
+                    let mut turn = 0;
+                    let mut hp = treasure[i];
+                    while let Some(w) = has_weapons2.pop_back() {
+                        if hp >= self.input.a[w][i]*self.input.c[w] {
+                            hp -= self.input.a[w][i]*self.input.c[w];
+                            turn += self.input.c[w];
+                            weapons2[w] = 0;
+                        } else {
+                            let cnt = (hp-1)/self.input.a[w][i] + 1;
+                            turn += cnt;
+                            weapons2[w] -= cnt;
+                            hp = 0;
+                        }
+                        if hp == 0 { break; }
+                    }
+                    if hp > 0 {
+                        turn += hp;
+                    }
+                    treasure2[i] = 0;
+
+                    // 次の武器の最大ダメージはいつくか
+                    let mut damage = 0;
+                    while let Some((d, j)) = damages[i].pop() {
+                        if treasure[j] == 0 { continue; }
+                        damage = d;
+                        damages[i].push((d, j));
+                        break;
+                    }
+
+                    let eval = damage / turn;
+                    order2.push(i);
+                    has_weapons2.push_front(i);
+                    
+                    let hash = format!("{:x}", Sha256::digest(order2.iter().join(" ")));
+                    next_beams.push((Reverse(eval), hash.clone()));
+                    next_map.insert(hash, (order2, has_weapons2, weapons2, treasure2));
+
+                    if next_beams.len() > beam_width {
+                        next_beams.pop();
+                    }
+                }
+
+            }
+            beams = next_beams;
+            map = next_map;
+        }
+
     }
 
     fn result(&self) {
